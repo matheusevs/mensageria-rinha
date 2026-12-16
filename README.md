@@ -12,11 +12,3 @@ API em JavaScript para receber mensagens simultâneas e registrá-las no protoco
 ## Infraestrutura atual
 
 ![O Nginx da VM 01 distribui as requisições entre as APIs das duas VMs. Ambas gravam no PostgreSQL da VM 02.](docs/infraestrutura.png)
-
-## Iniciar com a base limpa
-
-Em `~/mensageria-rinha`, com o Node.js 24 carregado:
-
-1. Pause o envio de eventos e execute `pm2 stop mensageria-rinha` nas duas VMs.
-2. Na VM 02, execute `npm run reset -- --confirmar` para apagar os dados da rodada e reiniciar os IDs.
-3. Nas duas VMs, execute `pm2 start ecosystem.config.cjs`. Envie os eventos pela URL base.
