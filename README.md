@@ -11,25 +11,7 @@ API em JavaScript para receber mensagens simultâneas e registrá-las no protoco
 
 ## Infraestrutura atual
 
-```mermaid
-flowchart LR
-    cliente["Cliente / avaliador"] -->|"HTTP :80"| nginx
-
-    subgraph vm1["VM 01 · 192.168.0.224"]
-        nginx["Nginx · round robin"]
-        api1["Node.js · 2 processos PM2<br/>127.0.0.1:3000"]
-    end
-
-    subgraph vm2["VM 02 · 192.168.0.117"]
-        api2["Node.js · 2 processos PM2<br/>192.168.0.117:3000"]
-        banco[("PostgreSQL 16 · :5432<br/>mensageria_rinha")]
-    end
-
-    nginx --> api1
-    nginx --> api2
-    api1 --> banco
-    api2 --> banco
-```
+![O Nginx da VM 01 distribui as requisições entre as APIs das duas VMs. Ambas gravam no PostgreSQL da VM 02.](docs/infraestrutura.png)
 
 ## Iniciar com a base limpa
 
