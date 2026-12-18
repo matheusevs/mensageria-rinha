@@ -1,9 +1,10 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import { abrirBanco, consultarAuditoria, gravarEvento, tipoAuditavel } from './banco.js';
+import { abrirBanco, consultarAuditoria, criarGravadorEventos, tipoAuditavel } from './banco.js';
 
 const limiteCorpo = 1024 * 1024;
 const banco = abrirBanco();
+const gravador = criarGravadorEventos(banco);
 const servidor = createServer({ keepAliveTimeout: 75_000 }, atender);
 
 async function atender(pedido, resposta) {
@@ -57,7 +58,7 @@ async function receberEvento(pedido, resposta) {
     return responder(resposta, 400, { erro: 'Evento inválido' });
   }
 
-  await gravarEvento(banco, evento);
+  await gravador.gravar(evento);
   resposta.writeHead(200).end();
 }
 
@@ -99,6 +100,7 @@ banco.on('error', (erro) => console.error('Conexão ociosa encerrada', erro.code
 
 try {
   await banco.query('SELECT 1 FROM rinha.eventos_processados LIMIT 1');
+  await banco.query("SELECT 'rinha.processar_mensagens_lote(text[],text[],text[])'::regprocedure");
   servidor.listen(Number(process.env.PORT ?? 3000), process.env.HOST ?? '127.0.0.1');
   await once(servidor, 'listening');
   console.log('API escutando', servidor.address());
@@ -110,6 +112,7 @@ try {
         ociosas: banco.idleCount,
         ocupadas: banco.totalCount - banco.idleCount,
         esperando: banco.waitingCount,
+        ...gravador.metricas(),
       }));
     }, 500).unref();
   }
@@ -124,6 +127,7 @@ async function encerrar() {
   const encerrado = once(servidor, 'close');
   servidor.close();
   await encerrado;
+  await gravador.drenar();
   await banco.end();
   if (process.connected) process.disconnect();
 }
