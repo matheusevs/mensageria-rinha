@@ -102,6 +102,17 @@ try {
   servidor.listen(Number(process.env.PORT ?? 3000), process.env.HOST ?? '127.0.0.1');
   await once(servidor, 'listening');
   console.log('API escutando', servidor.address());
+  if (process.env.DB_POOL_MONITOR === '1') {
+    setInterval(() => {
+      console.log('POOL', JSON.stringify({
+        pid: process.pid,
+        total: banco.totalCount,
+        ociosas: banco.idleCount,
+        ocupadas: banco.totalCount - banco.idleCount,
+        esperando: banco.waitingCount,
+      }));
+    }, 500).unref();
+  }
 } catch (erro) {
   console.error('Falha ao iniciar', erro.code ?? erro.name, erro.message);
   await banco.end();
