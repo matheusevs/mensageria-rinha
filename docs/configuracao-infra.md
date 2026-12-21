@@ -2,12 +2,12 @@
 
 ## Topologia
 
-As duas VMs rodam no VirtualBox, com 4 vCPUs, 3,8 GiB de RAM visíveis no Linux e disco virtual de 50 GiB cada. O avaliador usa `http://192.168.0.224`.
+As duas VMs rodam no VirtualBox, com 4 vCPUs, 3,8 GiB de RAM visíveis no Linux e disco virtual de 50 GiB cada. O avaliador usa `http://192.168.0.99`.
 
 | Máquina | Serviços | Endereço da API | Endereço do banco para a API |
 |---|---|---|---|
-| VM 1 `192.168.0.224` | Nginx 1.24.0 e Node.js | `127.0.0.1:3000` | `192.168.0.117:5432` |
-| VM 2 `192.168.0.117` | Node.js e PostgreSQL 16.16 | `192.168.0.117:3000` | `127.0.0.1:5432` |
+| VM 1 `192.168.0.99` | Nginx 1.24.0 e Node.js | `127.0.0.1:3000` | `192.168.0.101:5432` |
+| VM 2 `192.168.0.101` | Node.js e PostgreSQL 16.16 | `192.168.0.101:3000` | `127.0.0.1:5432` |
 
 As duas APIs gravam na mesma base, `mensageria_rinha`, na VM 2.
 

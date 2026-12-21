@@ -2,7 +2,7 @@
 
 API em JavaScript para receber mensagens simultâneas e registrá-las no protocolo aberto de cada contato.
 
-**URL base na rede local** [http://192.168.0.224](http://192.168.0.224)
+**URL base na rede local** [http://192.168.0.99](http://192.168.0.99)
 
 ## Como funciona
 
