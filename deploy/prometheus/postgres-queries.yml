@@ -1,0 +1,25 @@
+mensageria_wal:
+  query: |
+    SELECT wal_records, wal_bytes, wal_write, wal_sync,
+           wal_write_time / 1000.0 AS wal_write_seconds,
+           wal_sync_time / 1000.0 AS wal_sync_seconds
+    FROM pg_stat_wal
+  metrics:
+    - wal_records:
+        usage: COUNTER
+        description: Registros WAL gerados
+    - wal_bytes:
+        usage: COUNTER
+        description: Bytes WAL gerados
+    - wal_write:
+        usage: COUNTER
+        description: Operações de escrita do WAL
+    - wal_sync:
+        usage: COUNTER
+        description: Sincronizações do WAL
+    - wal_write_seconds:
+        usage: COUNTER
+        description: Tempo de escrita do WAL em segundos
+    - wal_sync_seconds:
+        usage: COUNTER
+        description: Tempo de sincronização do WAL em segundos

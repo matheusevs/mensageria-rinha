@@ -1,0 +1,22 @@
+listen:
+  address: 127.0.0.1
+  port: 4040
+  metrics_endpoint: /metrics
+
+namespaces:
+  - name: mensageria
+    source:
+      files:
+        - /var/log/nginx/mensageria-rinha-tempos.log
+    format: 'ts=$msec metodo=$request_method rota=$uri status=$status total=$request_time destino="$upstream_addr" conexao="$upstream_connect_time" api="$upstream_response_time"'
+    histogram_buckets: [.001, .0025, .005, .01, .02, .035, .05, .075, .1, .15, .2, .25, .3, .4, .5, .75, 1, 2, 5, 10]
+    relabel_configs:
+      - target_label: metodo
+        from: request_method
+        whitelist: [POST, GET]
+      - target_label: rota
+        from: uri
+        whitelist: [/eventos, /auditoria]
+      - target_label: destino
+        from: upstream_addr
+        whitelist: ['127.0.0.1:3000', '192.168.0.101:3000', '192.168.0.117:3000']

@@ -1,0 +1,11 @@
+[Unit]
+Description=Prometheus PostgreSQL Exporter
+
+[Service]
+Environment="DATA_SOURCE_NAME=user=matheus host=/var/run/postgresql dbname=mensageria_rinha sslmode=disable"
+ExecStart=%h/monitoramento/bin/postgres_exporter --web.listen-address=127.0.0.1:9187 --no-collector.database --collection-timeout=3s --extend.query-path=%h/monitoramento/postgres-queries.yml
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

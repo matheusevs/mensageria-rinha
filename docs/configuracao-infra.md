@@ -40,6 +40,10 @@ A configuração efetiva também usa `synchronous_commit=on`, `fsync=on`, `wal_s
 - Cada worker reúne até 64 mensagens por transação, com uma janela inicial de 5 ms ao começar a fila e um lote em execução por vez. Os encerramentos seguem o fluxo individual. A API responde `200` após o commit.
 - O monitor `DB_POOL_MONITOR=1` registra a ocupação do pool, a fila de lotes e os contadores de gravação nos logs do PM2.
 
+## Monitoramento
+
+O Prometheus e o Grafana rodam no Windows. As duas VMs têm Node Exporter, a VM 1 tem Nginx Log Exporter e a VM 2 tem PostgreSQL Exporter. A instalação, o provisionamento do dashboard, os túneis SSH e as consultas de monitoramento estão documentados em [monitoramento.md](monitoramento.md).
+
 ## Resultado oficial e rollback
 
 Com keep-alive, PostgreSQL ajustado e processamento em lote, a rodada oficial registrou **4.000 RPS estáveis**, **p99 de 237,3 ms** e auditoria aprovada. Em 4.500 RPS, o p99 passou para 2.051 ms.
