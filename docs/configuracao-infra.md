@@ -4,7 +4,7 @@ Estado das VMs conferido em 23/12/2026.
 
 ## Topologia
 
-As duas VMs rodam no VirtualBox com 4 vCPUs, 4 GiB de RAM configurados (3,8 GiB visíveis no Linux) e disco virtual de 50 GiB em controladora SATA AHCI. A rede usa bridge pela Realtek PCIe GbE do Windows e adaptador virtual Intel PRO/1000 MT (`82540EM`). As interfaces `enp0s3` usam MTU 1500 e recebem seus IPs por DHCP.
+As duas VMs rodam no VirtualBox, sobre o Hyper-V do Windows, com 4 vCPUs, 4 GiB de RAM configurados (3,8 GiB visíveis no Linux) e disco virtual de 50 GiB em controladora SATA AHCI. A rede usa bridge pela Realtek PCIe GbE do Windows e adaptador virtual Intel PRO/1000 MT (`82540EM`). As interfaces `enp0s3` usam MTU 1500 e recebem seus IPs por DHCP.
 
 O avaliador acessa a API pelo [balanceador da VM 1](http://192.168.0.99).
 
@@ -38,12 +38,13 @@ O site `/etc/nginx/sites-available/default` também está habilitado na VM 1. El
 |---|---:|---:|---|
 | `shared_buffers` | `128MB` | `768MB` | Reserva mais memória para páginas de tabelas e índices. |
 | `commit_delay` | `0` | `1000` µs | Permite uma espera curta quando há transações concorrentes suficientes para compartilhar uma sincronização do WAL. |
+| `listen_addresses` | `localhost` | `127.0.0.1,192.168.0.170` | Permite a conexão da API da VM 1. |
 | `track_wal_io_timing` | `off` | `on` | Mede o tempo de escrita e sincronização do WAL. |
 | `max_wal_size` | `1GB` | `8GB` | Evita checkpoints forçados durante a carga. |
 | `checkpoint_timeout` | `5min` | `30min` | Reduz a regravação de páginas inteiras no WAL, que ocorre após cada checkpoint. |
 | `wal_compression` | `off` | `lz4` | Comprime as páginas inteiras gravadas no WAL. |
 
-Os ajustes estão em [ajustes.sql](../deploy/postgresql/ajustes.sql) e ficam gravados no `postgresql.auto.conf`, que prevalece sobre o `postgresql.conf`. O WAL pode ocupar cerca de 8 GB, e a recuperação após uma queda pode demorar mais. Com `commit_siblings=5`, o `commit_delay` quase não atua com os quatro workers da VM 1.
+O `listen_addresses` está no `postgresql.conf`. Os demais ajustes estão em [ajustes.sql](../deploy/postgresql/ajustes.sql) e ficam gravados no `postgresql.auto.conf`, que prevalece sobre o `postgresql.conf`. O WAL pode ocupar cerca de 8 GB, e a recuperação após uma queda pode demorar mais. Com `commit_siblings=5`, o `commit_delay` quase não atua com os quatro workers da VM 1.
 
 O cluster `16/main` carrega `/etc/postgresql/16/main/postgresql.conf`. Escuta na porta `5432` em `127.0.0.1` e `192.168.0.170`. A configuração efetiva também usa `synchronous_commit=on`, `fsync=on`, `wal_sync_method=fdatasync`, `commit_siblings=5`, `max_connections=100`, `work_mem=4MB` e `effective_cache_size=4GB`. A função da migração [003 de processamento em lote](../src/database/migrations/003_processamento_em_lote.sql) está instalada.
 
@@ -55,7 +56,7 @@ Na troca de IP, o `pg_hba.conf` foi ajustado para usar o novo IP da VM 1, `192.1
 - Cada VM usa seu próprio `.env` em `~/mensageria-rinha`. Os valores de `HOST` e `DB_HOST` seguem a tabela de topologia. Ambas usam `PORT=3000`, `DB_PORT=5432`, `DB_NAME=mensageria_rinha` e `DB_POOL_MAX=8`, somando um máximo de 48 conexões das APIs com o PostgreSQL.
 - Cada worker reúne até 64 mensagens por transação, com uma janela inicial de 5 ms ao começar a fila e um lote em execução por vez. Os encerramentos seguem o fluxo individual. A API responde `200` após o commit.
 - O log do pool está desligado (`DB_POOL_MONITOR=0`). Com o valor `1`, cada worker registra a ocupação do pool, a fila de lotes e os contadores de gravação em `~/.pm2/logs`.
-- A lista de processos foi salva com `pm2 save` nas duas VMs. A unidade `pm2-matheus` está habilitada no systemd das duas para restaurar essa lista no boot. Um complemento em `/etc/systemd/system/pm2-matheus.service.d/pasta.conf` define `~/mensageria-rinha` como pasta de trabalho, necessária para encontrar o `.env`. A restauração foi validada em 23/12/2026, reiniciando a VM 2 e depois a VM 1. Após reiniciar uma VM, execute o [iniciar-windows.ps1](../deploy/prometheus/iniciar-windows.ps1) para recriar os túneis do monitoramento.
+- A lista de processos foi salva com `pm2 save` nas duas VMs. A unidade `pm2-matheus` está habilitada no systemd das duas para restaurar essa lista no boot. Um complemento em `/etc/systemd/system/pm2-matheus.service.d/pasta.conf` define `~/mensageria-rinha` como pasta de trabalho, necessária para encontrar o `.env`. Após reiniciar uma VM, execute o [iniciar-windows.ps1](../deploy/prometheus/iniciar-windows.ps1) para recriar os túneis do monitoramento.
 
 ## Monitoramento
 
@@ -68,34 +69,3 @@ Os binários ficam em `~/monitoramento/bin` e as unidades instaladas em `~/.conf
 Os checkouts das duas VMs acompanham a `main`.
 
 O site principal do Nginx, as unidades e os arquivos dos exporters, e as configurações instaladas do Prometheus e do Grafana conferem com os arquivos versionados. As configurações globais em `/etc`, os sites padrão do Nginx, o firewall, os `.env`, o estado do PM2 e as configurações do VirtualBox são administrados em cada ambiente.
-
-## Otimização de 23/12/2026
-
-O gerador [carga.js](../scripts/carga.js) rodou na própria VM 1, com concorrência de 1.024. A rodada anterior usou 43 s por patamar, e a posterior, 20 s.
-
-| Alvo (RPS) | Atendidos antes | Atendidos depois | p99 antes | p99 depois |
-|---:|---:|---:|---:|---:|
-| 1.600 | 1.471 | 1.406 | 1.162 ms | 179 ms |
-| 2.500 | 2.143 | 2.129 | 477 ms | 201 ms |
-| 3.000 | 2.696 | 2.625 | 442 ms | 233 ms |
-| 3.500 | 3.005 | 3.097 | 604 ms | 258 ms |
-| 4.500 | 2.657 | 3.777 | 809 ms | 349 ms |
-| 5.000 | 3.016 | 3.996 | 653 ms | 239 ms |
-
-A maior vazão passou de 3.143 RPS (alvo de 5.500) para 3.996 RPS, sem erros HTTP. A auditoria posterior conferiu 19.592.094 mensagens, sem inconsistências. No alvo de 4.000 RPS, o p99 posterior foi de 591 ms.
-
-O patamar estável ficou **indeterminado**: o gerador atrasou parte dos envios em todos os patamares. Essa medição não substitui a rodada oficial.
-
-- **Lotes:** 64, 128 e 256 mensagens tiveram resultados equivalentes. O tamanho permaneceu em 64.
-- **Virtualização:** o VirtualBox roda sobre o Hyper-V do Windows, em modo lento (`Snail execution mode` no `VBox.log`). O Hyper-V não pode ser desativado, por regra do setor.
-- **Rede:** com o gerador no Windows hospedeiro, a VM 1 chegou a quase 1.000 retransmissões TCP por segundo e houve timeouts, embora o Nginx tenha registrado todas as respostas em até 0,6 s.
-
-## Resultado oficial e rollback
-
-Esta seção descreve a configuração anterior à otimização de 23/12/2026.
-
-Com keep-alive, PostgreSQL ajustado e processamento em lote, a rodada oficial registrou **4.000 RPS estáveis**, **p99 de 237,3 ms** e auditoria aprovada. Em 4.500 RPS, o p99 passou para 2.051 ms.
-
-Em seguida, a VM 1 foi avaliada com `worker_connections 8192` e `worker_rlimit_nofile 65536`. Nessa rodada, a maior taxa estável caiu para **800 RPS**. No alvo de 4.000 RPS, o avaliador confirmou 3.713,9 RPS com **p99 de 8.632,8 ms**. Durante a carga, o pico observado na VM 1 foi de 7.851 mensagens aguardando lote, somadas as filas dos dois workers.
-
-O rollback na VM 1 foi confirmado com `worker_connections 768` e sem a diretiva `worker_rlimit_nofile`. Esses dois valores continuam em uso.
