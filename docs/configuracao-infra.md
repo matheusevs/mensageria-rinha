@@ -37,9 +37,11 @@ A quantidade de instâncias fica em `API_WORKERS`, no `.env` de cada VM.
 |---|---|---|
 | API da VM 2 | `backup` | Só recebe tráfego se a da VM 1 falhar |
 | `keepalive` | `64` | Reaproveita conexões com a API |
+| `worker_connections` | `8192` | Aguenta picos sem recusar conexões |
+| `worker_rlimit_nofile` | `32768` | Libera arquivos para essas conexões |
 | Log de tempos | ligado | Alimenta o Grafana |
 
-Arquivo: [nginx.conf](../deploy/nginx.conf)
+Arquivo: [nginx.conf](../deploy/nginx.conf) (os limites de conexão ficam no `/etc/nginx/nginx.conf`, via [nginx-conexoes.sh](../deploy/nginx-conexoes.sh))
 
 ## PostgreSQL 16 (VM 2)
 
