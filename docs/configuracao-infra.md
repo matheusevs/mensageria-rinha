@@ -51,9 +51,10 @@ Arquivo: [nginx.conf](../deploy/nginx.conf)
 | `wal_compression` | off | **lz4** | Grava menos no disco |
 | `commit_delay` | 0 | **1000 µs** | Agrupa gravações |
 | `track_wal_io_timing` | off | **on** | Mede o tempo do disco |
+| `shared_preload_libraries` | vazio | **`pg_prewarm`** | Recarrega o cache após reiniciar |
 | `listen_addresses` | localhost | **+ `192.168.0.170`** | Aceita a API da VM 1 |
 
-Arquivo: [ajustes.sql](../deploy/postgresql/ajustes.sql) (o `listen_addresses` fica no `postgresql.conf`)
+Arquivo: [ajustes.sql](../deploy/postgresql/ajustes.sql) (o `listen_addresses` fica no `postgresql.conf`, e o `pg_prewarm`, no [aquecimento.sh](../deploy/postgresql/aquecimento.sh))
 
 O índice de `trace_id` em `mensagens` foi removido por ser duplicado. A tabela `eventos_processados` já impede repetição.
 
