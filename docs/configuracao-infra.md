@@ -36,7 +36,7 @@ A quantidade de instâncias fica em `API_WORKERS`, no `.env` de cada VM.
 | Configuração | Valor | Para quê |
 |---|---|---|
 | API da VM 2 | `backup` | Só recebe tráfego se a da VM 1 falhar |
-| `keepalive` | `64` | Reaproveita conexões com a API |
+| `keepalive` | `512` | Reaproveita conexões com a API e evita travadas em picos |
 | `worker_connections` | `8192` | Aguenta picos sem recusar conexões |
 | `worker_rlimit_nofile` | `32768` | Libera arquivos para essas conexões |
 | Log de tempos | ligado | Alimenta o Grafana |
@@ -49,6 +49,7 @@ Arquivo: [nginx.conf](../deploy/nginx.conf) (os limites de conexão ficam no `/e
 |---|---|---|---|
 | `shared_buffers` | 128 MB | **768 MB** | Mais cache em memória |
 | `max_wal_size` | 1 GB | **8 GB** | Menos checkpoints |
+| `min_wal_size` | 80 MB | **4 GB** | Mantém arquivos de WAL prontos e evita pausas |
 | `checkpoint_timeout` | 5 min | **30 min** | Menos checkpoints |
 | `wal_compression` | off | **lz4** | Grava menos no disco |
 | `commit_delay` | 0 | **1000 µs** | Agrupa gravações |
@@ -56,7 +57,7 @@ Arquivo: [nginx.conf](../deploy/nginx.conf) (os limites de conexão ficam no `/e
 | `shared_preload_libraries` | vazio | **`pg_prewarm`** | Recarrega o cache após reiniciar |
 | `listen_addresses` | localhost | **+ `192.168.0.170`** | Aceita a API da VM 1 |
 
-Arquivo: [ajustes.sql](../deploy/postgresql/ajustes.sql) (o `listen_addresses` fica no `postgresql.conf`, e o `pg_prewarm`, no [aquecimento.sh](../deploy/postgresql/aquecimento.sh))
+Arquivo: [ajustes.sql](../deploy/postgresql/ajustes.sql) (o `listen_addresses` fica no `postgresql.conf`; o `pg_prewarm`, no [aquecimento.sh](../deploy/postgresql/aquecimento.sh); os arquivos de WAL são criados pelo [reserva-wal.sh](../deploy/postgresql/reserva-wal.sh))
 
 O índice de `trace_id` em `mensagens` foi removido por ser duplicado. A tabela `eventos_processados` já impede repetição.
 
