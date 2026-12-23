@@ -180,4 +180,4 @@ Na aba de consulta do Prometheus, escolha a visualização de gráfico e um inte
 
 O Nginx Log Exporter lê somente os registros novos de `mensageria-rinha-tempos.log`. As métricas HTTP passam a aparecer quando o Nginx registra tráfego. O histograma fornece um p99 aproximado do tempo registrado pelo Nginx. O p99 oficial é medido pela máquina do avaliador e inclui a comunicação com o servidor.
 
-As estatísticas das filas de lote e do pool continuam nos logs do PM2. O Prometheus não lê esses logs diretamente. A consulta configurada para as métricas de sincronização do WAL usa o mecanismo de consultas adicionais do PostgreSQL Exporter 0.21.1, que está depreciado nessa versão e deve ser revisado ao atualizar o binário.
+As estatísticas das filas de lote e do pool vão para os logs do PM2 quando `DB_POOL_MONITOR=1`. Hoje esse log está desligado. O Prometheus não lê esses logs diretamente. A consulta configurada para as métricas de sincronização do WAL usa o mecanismo de consultas adicionais do PostgreSQL Exporter 0.21.1, que está depreciado nessa versão e deve ser revisado ao atualizar o binário.

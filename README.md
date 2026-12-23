@@ -11,4 +11,17 @@ API em JavaScript para receber mensagens simultâneas e registrá-las no protoco
 
 ## Infraestrutura atual
 
-![O Nginx da VM 01 distribui as requisições entre as APIs das duas VMs. Ambas gravam no PostgreSQL da VM 02.](docs/infraestrutura.png)
+O Nginx da VM 1 envia as requisições para a API da própria VM 1. A API da VM 2 fica de reserva, e as duas gravam no PostgreSQL da VM 2.
+
+```mermaid
+flowchart LR
+  C[Cliente] -->|HTTP :80| N
+  subgraph VM1["VM 1 | 192.168.0.99"]
+    N[Nginx] --> A1["API Node.js<br/>4 workers"]
+  end
+  subgraph VM2["VM 2 | 192.168.0.170"]
+    A2["API Node.js<br/>2 workers, reserva"] --> P[(PostgreSQL 16)]
+  end
+  N -.->|se a API da VM 1 falhar| A2
+  A1 --> P
+```
