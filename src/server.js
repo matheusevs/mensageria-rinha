@@ -5,7 +5,8 @@ import { abrirBanco, consultarAuditoria, criarGravadorEventos, tipoAuditavel } f
 const limiteCorpo = 1024 * 1024;
 const banco = abrirBanco();
 const gravador = criarGravadorEventos(banco);
-const servidor = createServer({ keepAliveTimeout: 75_000 }, atender);
+// Precisa ser maior que o keepalive_timeout do Nginx (12 h), que mantém as conexões abertas entre as cargas.
+const servidor = createServer({ keepAliveTimeout: 13 * 60 * 60 * 1000 }, atender);
 
 async function atender(pedido, resposta) {
   try {
