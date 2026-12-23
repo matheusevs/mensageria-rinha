@@ -17,7 +17,7 @@ O Prometheus é iniciado com `--web.external-url=http://127.0.0.1:9090` para que
 
 ## Configuração instalada
 
-- O Prometheus coleta o Nginx a cada 2 segundos e os demais exporters a cada 5 segundos. O Grafana atualiza o dashboard a cada 5 segundos.
+- O Prometheus coleta o Nginx a cada 3 segundos, com timeout de 2,5 segundos. Os demais exporters são coletados a cada 5 segundos, com timeout de 4 segundos. O Grafana atualiza o dashboard a cada 5 segundos.
 - O Node Exporter registra CPU, memória, disco e rede de cada VM. Os alvos têm os rótulos `vm1` e `vm2`.
 - O Nginx Log Exporter lê o log de tempos que o balanceador já grava na VM 1. Os rótulos de método, rota e destino permitem acompanhar os eventos e a distribuição entre os backends. O histograma inclui uma faixa de 250 ms.
 - O PostgreSQL Exporter usa o usuário de monitoramento `matheus`, com a função de leitura de estatísticas `pg_monitor`. A coleta de tamanho de bancos está desabilitada para evitar trabalho adicional de disco. As consultas de WAL, definidas em [postgres-queries.yml](../deploy/prometheus/postgres-queries.yml), medem bytes, escritas, sincronizações e os respectivos tempos. O tempo limite do collector é de 3 segundos.
