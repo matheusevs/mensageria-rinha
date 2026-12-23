@@ -7,7 +7,7 @@ O Prometheus roda no Windows em `http://localhost:9090` e conserva as métricas 
 | Windows | Prometheus 3.17.0 | — | 9090 |
 | VM 1 (192.168.0.99) | Node Exporter 1.13.1 | 9100 | 19101 |
 | VM 1 | Nginx Log Exporter 1.11.0 | 4040 | 14040 |
-| VM 2 (192.168.0.101) | Node Exporter 1.13.1 | 9100 | 19102 |
+| VM 2 (192.168.0.170) | Node Exporter 1.13.1 | 9100 | 19102 |
 | VM 2 | PostgreSQL Exporter 0.21.1 | 9187 | 19187 |
 | Windows | Grafana OSS 13.4.0 | — | 3000 |
 

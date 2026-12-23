@@ -10,10 +10,12 @@ O avaliador acessa a API pelo [balanceador da VM 1](http://192.168.0.99).
 
 | Máquina | Serviços da mensageria | Endereço da API | Endereço do banco para a API |
 |---|---|---|---|
-| VM 1 `ctnsouza` (`192.168.0.99`) | Nginx 1.24.0 e Node.js | `127.0.0.1:3000` | `192.168.0.101:5432` |
-| VM 2 `maquina2` (`192.168.0.101`) | Node.js e PostgreSQL 16.16 | `192.168.0.101:3000` | `127.0.0.1:5432` |
+| VM 1 `ctnsouza` (`192.168.0.99`) | Nginx 1.24.0 e Node.js | `127.0.0.1:3000` | `192.168.0.170:5432` |
+| VM 2 `maquina2` (`192.168.0.170`) | Node.js e PostgreSQL 16.16 | `192.168.0.170:3000` | `127.0.0.1:5432` |
 
 As duas APIs gravam na mesma base, `mensageria_rinha`, na VM 2.
+
+Para manter os endereços, a reserva precisa ser feita no servidor DHCP que atende a rede. Os leases atuais são `192.168.0.99` para a VM 1 (MAC `08:00:27:7e:0f:88`) e `192.168.0.170` para a VM 2 (MAC `08:00:27:13:15:81`). As reservas estão pendentes.
 
 ## Nginx da VM 1
 
@@ -38,7 +40,7 @@ O site `/etc/nginx/sites-available/default` também está habilitado na VM 1. El
 | `commit_delay` | `0` | `1000` µs | Permite uma espera curta quando há transações concorrentes suficientes para compartilhar uma sincronização do WAL. |
 | `track_wal_io_timing` | `off` | `on` | Mede o tempo de escrita e sincronização do WAL. |
 
-O cluster `16/main` carrega `/etc/postgresql/16/main/postgresql.conf`. Escuta na porta `5432` em `127.0.0.1` e `192.168.0.101`. A configuração efetiva também usa `synchronous_commit=on`, `fsync=on`, `wal_sync_method=fdatasync`, `commit_siblings=5`, `max_connections=100`, `max_wal_size=1GB`, `checkpoint_timeout=5min`, `work_mem=4MB` e `effective_cache_size=4GB`. A função da migração [003 de processamento em lote](../src/database/migrations/003_processamento_em_lote.sql) está instalada.
+O cluster `16/main` carrega `/etc/postgresql/16/main/postgresql.conf`. Escuta na porta `5432` em `127.0.0.1` e `192.168.0.170`. A configuração efetiva também usa `synchronous_commit=on`, `fsync=on`, `wal_sync_method=fdatasync`, `commit_siblings=5`, `max_connections=100`, `max_wal_size=1GB`, `checkpoint_timeout=5min`, `work_mem=4MB` e `effective_cache_size=4GB`. A função da migração [003 de processamento em lote](../src/database/migrations/003_processamento_em_lote.sql) está instalada.
 
 Na troca de IP, o `pg_hba.conf` foi ajustado para usar o novo IP da VM 1, `192.168.0.99`. Na VM 2, o UFW está ativo e a troca incluiu liberações TCP de origem `192.168.0.99` para as portas `5432` e `3000`. A listagem completa do firewall e a leitura do `pg_hba.conf` dependem de acesso administrativo e ficaram fora da conferência.
 

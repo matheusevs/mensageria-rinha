@@ -19,4 +19,4 @@ namespaces:
         whitelist: [/eventos, /auditoria]
       - target_label: destino
         from: upstream_addr
-        whitelist: ['127.0.0.1:3000', '192.168.0.101:3000', '192.168.0.117:3000']
+        whitelist: ['127.0.0.1:3000', '192.168.0.170:3000']
