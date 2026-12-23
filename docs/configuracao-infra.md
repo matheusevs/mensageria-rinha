@@ -57,6 +57,8 @@ Arquivo: [ajustes.sql](../deploy/postgresql/ajustes.sql) (o `listen_addresses` f
 
 O índice de `trace_id` em `mensagens` foi removido por ser duplicado. A tabela `eventos_processados` já impede repetição.
 
+As funções de gravação usam sempre os índices, mesmo com o banco vazio.
+
 ## Rede e firewall
 
 - A VM 2 libera as portas `5432` e `3000` para a VM 1.
@@ -66,6 +68,15 @@ O índice de `trace_id` em `mensagens` foi removido por ser duplicado. A tabela 
 |---|---|
 | VM 1 | `08:00:27:7e:0f:88` |
 | VM 2 | `08:00:27:13:15:81` |
+
+## Modo de prova
+
+Pausa o log do Nginx e os exporters para liberar CPU. O Grafana fica sem dados enquanto estiver ligado. Rode nas duas VMs:
+
+```bash
+bash ~/mensageria-rinha/deploy/modo-prova.sh ligar     # antes da prova
+bash ~/mensageria-rinha/deploy/modo-prova.sh desligar  # depois
+```
 
 ## Depois de reiniciar uma VM
 
