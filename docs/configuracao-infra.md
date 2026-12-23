@@ -55,7 +55,7 @@ Na troca de IP, o `pg_hba.conf` foi ajustado para usar o novo IP da VM 1, `192.1
 - Cada VM usa seu próprio `.env` em `~/mensageria-rinha`. Os valores de `HOST` e `DB_HOST` seguem a tabela de topologia. Ambas usam `PORT=3000`, `DB_PORT=5432`, `DB_NAME=mensageria_rinha` e `DB_POOL_MAX=8`, somando um máximo de 48 conexões das APIs com o PostgreSQL.
 - Cada worker reúne até 64 mensagens por transação, com uma janela inicial de 5 ms ao começar a fila e um lote em execução por vez. Os encerramentos seguem o fluxo individual. A API responde `200` após o commit.
 - O log do pool está desligado (`DB_POOL_MONITOR=0`). Com o valor `1`, cada worker registra a ocupação do pool, a fila de lotes e os contadores de gravação em `~/.pm2/logs`.
-- A lista de processos foi salva com `pm2 save` nas duas VMs. A unidade `pm2-matheus` está habilitada no systemd das duas para restaurar essa lista no boot. Um complemento em `/etc/systemd/system/pm2-matheus.service.d/pasta.conf` define `~/mensageria-rinha` como pasta de trabalho, necessária para encontrar o `.env`. A restauração ainda não foi validada com uma reinicialização.
+- A lista de processos foi salva com `pm2 save` nas duas VMs. A unidade `pm2-matheus` está habilitada no systemd das duas para restaurar essa lista no boot. Um complemento em `/etc/systemd/system/pm2-matheus.service.d/pasta.conf` define `~/mensageria-rinha` como pasta de trabalho, necessária para encontrar o `.env`. A restauração foi validada em 23/12/2026, reiniciando a VM 2 e depois a VM 1. Após reiniciar uma VM, execute o [iniciar-windows.ps1](../deploy/prometheus/iniciar-windows.ps1) para recriar os túneis do monitoramento.
 
 ## Monitoramento
 
