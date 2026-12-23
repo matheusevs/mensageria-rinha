@@ -2,6 +2,19 @@
 
 Estado das VMs conferido em 23/12/2026.
 
+## Resumo
+
+| Item | VM 1 `ctnsouza` | VM 2 `maquina2` |
+|---|---|---|
+| IP | `192.168.0.99` | `192.168.0.170` |
+| Função | Balanceador e API principal | Banco e API de reserva |
+| Sistema | Ubuntu 24.04.5 LTS | Ubuntu 24.04.5 LTS |
+| CPU e memória | 4 vCPUs e 4 GiB | 4 vCPUs e 4 GiB |
+| **Instâncias da API no PM2** | **4** | **2** |
+| Nginx | 1.24.0, balanceador com 4 workers | 1.24.0, fora do fluxo da API |
+| PostgreSQL | Instalado e desativado | 16.16, em uso |
+| Início automático | API e Nginx | API, Nginx e PostgreSQL |
+
 ## Topologia
 
 As duas VMs rodam no VirtualBox, sobre o Hyper-V do Windows, com 4 vCPUs, 4 GiB de RAM configurados (3,8 GiB visíveis no Linux) e disco virtual de 50 GiB em controladora SATA AHCI. A rede usa bridge pela Realtek PCIe GbE do Windows e adaptador virtual Intel PRO/1000 MT (`82540EM`). As interfaces `enp0s3` usam MTU 1500 e recebem seus IPs por DHCP.
@@ -52,11 +65,47 @@ Na troca de IP, o `pg_hba.conf` foi ajustado para usar o novo IP da VM 1, `192.1
 
 ## API e PM2
 
-- A VM 1 usa **quatro workers** e a VM 2, **dois**, em modo `cluster`, com Node.js 24.23.0 e PM2 7.1.4. O [ecosystem.config.cjs](../ecosystem.config.cjs) lê a quantidade de `API_WORKERS` no `.env` de cada VM.
-- Cada VM usa seu próprio `.env` em `~/mensageria-rinha`. Os valores de `HOST` e `DB_HOST` seguem a tabela de topologia. Ambas usam `PORT=3000`, `DB_PORT=5432`, `DB_NAME=mensageria_rinha` e `DB_POOL_MAX=8`, somando um máximo de 48 conexões das APIs com o PostgreSQL.
-- Cada worker reúne até 64 mensagens por transação, com uma janela inicial de 5 ms ao começar a fila e um lote em execução por vez. Os encerramentos seguem o fluxo individual. A API responde `200` após o commit.
-- O log do pool está desligado (`DB_POOL_MONITOR=0`). Com o valor `1`, cada worker registra a ocupação do pool, a fila de lotes e os contadores de gravação em `~/.pm2/logs`.
-- A lista de processos foi salva com `pm2 save` nas duas VMs. A unidade `pm2-matheus` está habilitada no systemd das duas para restaurar essa lista no boot. Um complemento em `/etc/systemd/system/pm2-matheus.service.d/pasta.conf` define `~/mensageria-rinha` como pasta de trabalho, necessária para encontrar o `.env`. Após reiniciar uma VM, execute o [iniciar-windows.ps1](../deploy/prometheus/iniciar-windows.ps1) para recriar os túneis do monitoramento.
+### Instâncias
+
+| Configuração | VM 1 | VM 2 |
+|---|---|---|
+| Nome no PM2 | `mensageria-rinha` | `mensageria-rinha` |
+| **Instâncias** (`API_WORKERS`) | **4** | **2** |
+| Modo | `cluster` | `cluster` |
+| Endereço (`HOST` e `PORT`) | `127.0.0.1:3000` | `192.168.0.170:3000` |
+| Banco (`DB_HOST` e `DB_PORT`) | `192.168.0.170:5432` | `127.0.0.1:5432` |
+| Conexões por instância (`DB_POOL_MAX`) | 8 | 8 |
+| Máximo de conexões da VM | 32 | 16 |
+| Log do pool (`DB_POOL_MONITOR`) | Desligado (`0`) | Desligado (`0`) |
+
+As duas usam Node.js 24.23.0 e PM2 7.1.4. As variáveis ficam no `.env` de cada VM, em `~/mensageria-rinha`, com exceção do `DB_POOL_MONITOR`, que faz parte do ambiente salvo no PM2. O banco é o `mensageria_rinha`.
+
+### Comportamento do processo
+
+| Configuração | Valor | Motivo |
+|---|---|---|
+| `restart_delay` | 1 s | Espera antes de reiniciar uma instância que caiu. |
+| `kill_timeout` | 30 s | Dá tempo de gravar a fila antes de encerrar. |
+| Tamanho do lote | 64 mensagens | Agrupa mensagens em uma transação. |
+| Espera do lote | 5 ms | Janela inicial para juntar mensagens. |
+| Lotes simultâneos | 1 por instância | Mantém um lote em execução por vez. |
+
+As opções do PM2 estão no [ecosystem.config.cjs](../ecosystem.config.cjs), e as do lote, no [banco.js](../src/banco.js). Os encerramentos seguem o fluxo individual. A API responde `200` após o commit.
+
+### Início automático
+
+A lista de processos está salva com `pm2 save`, e a unidade `pm2-matheus` do systemd a restaura no boot. O complemento `/etc/systemd/system/pm2-matheus.service.d/pasta.conf` define `~/mensageria-rinha` como pasta de trabalho, necessária para encontrar o `.env`.
+
+Após reiniciar uma VM, execute o [iniciar-windows.ps1](../deploy/prometheus/iniciar-windows.ps1) para recriar os túneis do monitoramento.
+
+### Consultar e alterar
+
+```bash
+pm2 ls                                   # instâncias em execução
+pm2 scale mensageria-rinha 4 && pm2 save # altera a quantidade e salva
+```
+
+Ao alterar a quantidade, atualize também o `API_WORKERS` no `.env` da VM.
 
 ## Monitoramento
 
