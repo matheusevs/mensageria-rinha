@@ -55,6 +55,8 @@ Arquivo: [nginx.conf](../deploy/nginx.conf)
 
 Arquivo: [ajustes.sql](../deploy/postgresql/ajustes.sql) (o `listen_addresses` fica no `postgresql.conf`)
 
+O índice de `trace_id` em `mensagens` foi removido por ser duplicado. A tabela `eventos_processados` já impede repetição.
+
 ## Rede e firewall
 
 - A VM 2 libera as portas `5432` e `3000` para a VM 1.
